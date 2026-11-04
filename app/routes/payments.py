@@ -17,7 +17,7 @@ def list_payments():
 
     query = Payment.query
     if current_user.role != 'admin':
-        query = query.filter(Payment.rep_id == current_user.id)
+        query = query.filter(Payment.rep_id == current_user.id)                             
     elif rep_filter:
         query = query.filter(Payment.rep_id == rep_filter)
 

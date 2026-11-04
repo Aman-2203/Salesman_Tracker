@@ -118,3 +118,42 @@ def update_status(order_id):
     db.session.commit()
     flash('Order status updated.', 'success')
     return redirect(url_for('orders.view_order', order_id=order_id))
+
+
+@orders_bp.route('/<int:order_id>/update-amount', methods=['POST'])
+@login_required
+def update_order_amount(order_id):
+    """Allows administrators to enter or update the order value and status at any time."""
+    if current_user.role != 'admin':
+        flash('Only administrators can enter or update order amounts.', 'danger')
+        return redirect(url_for('orders.list_orders'))
+
+    order = Order.query.get_or_404(order_id)
+    raw_amount = request.form.get('total_amount', '').strip()
+
+    try:
+        amount = float(raw_amount)
+        if amount < 0:
+            raise ValueError()
+    except (ValueError, TypeError):
+        flash('Please enter a valid non-negative order amount.', 'danger')
+        return redirect(request.referrer or url_for('orders.view_order', order_id=order_id))
+
+    order.total_amount = amount
+
+    # If status is specified, update it; otherwise if it was pending and amount is entered, confirm it
+    new_status = request.form.get('status')
+    if new_status:
+        order.status = new_status
+    elif order.status in ('pending', 'no_order') and amount > 0:
+        order.status = 'confirmed'
+
+    admin_notes = request.form.get('admin_notes', '').strip()
+    if admin_notes:
+        timestamp = now_ist().strftime('%d/%m/%Y %H:%M')
+        note_entry = f"[Admin {timestamp}]: {admin_notes}"
+        order.notes = f"{order.notes}\n{note_entry}" if order.notes else note_entry
+
+    db.session.commit()
+    flash(f'Order {order.order_number} amount successfully updated to ₹{amount:,.2f}!', 'success')
+    return redirect(request.referrer or url_for('orders.view_order', order_id=order_id))

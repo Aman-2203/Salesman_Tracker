@@ -30,6 +30,7 @@
       <select name="status" style="width: 100%;">
         <option value="">— All Statuses —</option>
         <option value="confirmed" {% if selected_status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
         <option value="delivered" {% if selected_status == 'delivered' %}selected{% endif %}>Delivered</option>
         <option value="cancelled" {% if selected_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
         <option value="no_order" {% if selected_status == 'no_order' %}selected{% endif %}>No Order</option>
@@ -81,8 +82,14 @@
               <span class="badge badge-success"><i class="bi bi-check-lg"></i> Yes</span>
             {% endif %}
           </td>
-          <td style="font-weight:700; color:var(--success);">
-            {% if o.total_amount and o.total_amount > 0 %}₹{{ '{:,.2f}'.format(o.total_amount) }}{% else %}—{% endif %}
+          <td>
+            {% if o.total_amount and o.total_amount > 0 %}
+              <span style="font-weight:700; color:var(--success);">₹{{ '{:,.2f}'.format(o.total_amount) }}</span>
+            {% elif o.status != 'no_order' %}
+              <span class="badge badge-warning" style="font-size:0.75rem;"><i class="bi bi-clock-history"></i> Amount Pending</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
           </td>
           <td>
             {% if o.status == 'no_order' %}<span class="badge badge-default"><i class="bi bi-slash-circle"></i> No Order</span>
@@ -91,10 +98,23 @@
             {% elif o.status == 'cancelled' %}<span class="badge badge-danger"><i class="bi bi-x-circle-fill"></i> Cancelled</span>
             {% else %}<span class="badge badge-warning"><i class="bi bi-hourglass-split"></i> Pending</span>{% endif %}
           </td>
-          <td><a href="{{ url_for('orders.view_order', order_id=o.id) }}" class="btn btn-ghost btn-sm">View <i class="bi bi-arrow-right"></i></a></td>
+          <td>
+            <div class="d-flex gap-1 align-center flex-wrap">
+              <a href="{{ url_for('orders.view_order', order_id=o.id) }}" class="btn btn-ghost btn-sm">View <i class="bi bi-arrow-right"></i></a>
+              {% if current_user.role == 'admin' and o.status != 'no_order' %}
+              <button type="button" 
+                      class="btn btn-sm {% if not o.total_amount or o.total_amount == 0 %}btn-primary{% else %}btn-ghost{% endif %}" 
+                      style="font-size:0.76rem; padding:0.25rem 0.55rem;"
+                      onclick="openQuickAmountModal({{ o.id }}, '{{ o.order_number }}', '{{ o.customer.name|replace('\'', '\\\'') }}', {{ o.total_amount or 0.0 }}, '{{ o.status }}')"
+                      title="Enter or update order amount">
+                <i class="bi bi-pencil-square"></i> {% if not o.total_amount or o.total_amount == 0 %}Enter Amt{% else %}Edit Amt{% endif %}
+              </button>
+              {% endif %}
+            </div>
+          </td>
         </tr>
         {% else %}
-        <tr><td colspan="8">
+        <tr><td colspan="{{ 8 if current_user.role == 'admin' else 7 }}">
           <div class="empty-state" style="padding:2rem;">
             <div class="empty-icon"><i class="bi bi-cart-x"></i></div>
             <h3>No orders found</h3>
@@ -111,4 +131,80 @@
     </table>
   </div>
 </div>
+
+{% if current_user.role == 'admin' %}
+<!-- Quick Enter / Update Order Amount Modal -->
+<div id="quickAmountModal" class="modal-backdrop">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="bi bi-pencil-square text-primary"></i> <span id="modalOrderNumber">Order #</span>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closeQuickAmountModal()">&times;</button>
+    </div>
+    <form id="quickAmountForm" method="POST" action="">
+      <div class="modal-body">
+        <div class="mb-2 fs-sm">
+          <span class="text-muted">Customer:</span> <strong id="modalCustomerName"></strong>
+        </div>
+        <div class="form-group mb-2">
+          <label for="modalTotalAmount">Confirmed Order Amount (₹) <span class="required">*</span></label>
+          <input type="number" id="modalTotalAmount" name="total_amount" step="0.01" min="0" placeholder="0.00" required style="width:100%;">
+          <div class="fs-xs text-muted mt-1">Enter the verified billing or invoice amount.</div>
+        </div>
+        <div class="form-group mb-2">
+          <label for="modalStatus">Order Status</label>
+          <select id="modalStatus" name="status" style="width:100%;">
+            <option value="confirmed">✅ Confirmed</option>
+            <option value="pending">⏳ Pending</option>
+            <option value="delivered">📦 Delivered</option>
+            <option value="cancelled">❌ Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="modalAdminNotes">Admin Notes / Invoice Reference <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+          <input type="text" id="modalAdminNotes" name="admin_notes" placeholder="e.g. Invoice #10294 verified" style="width:100%;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeQuickAmountModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Save Amount</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openQuickAmountModal(orderId, orderNum, customerName, currentAmount, currentStatus) {
+  const modal = document.getElementById('quickAmountModal');
+  const form = document.getElementById('quickAmountForm');
+  const numSpan = document.getElementById('modalOrderNumber');
+  const custSpan = document.getElementById('modalCustomerName');
+  const amtInput = document.getElementById('modalTotalAmount');
+  const statusSelect = document.getElementById('modalStatus');
+
+  form.action = `/orders/${orderId}/update-amount`;
+  numSpan.textContent = orderNum;
+  custSpan.textContent = customerName;
+  amtInput.value = currentAmount > 0 ? currentAmount.toFixed(2) : '';
+  statusSelect.value = (currentStatus === 'no_order' || currentStatus === 'pending') ? 'confirmed' : currentStatus;
+
+  modal.classList.add('show');
+  setTimeout(() => amtInput.focus(), 60);
+}
+
+function closeQuickAmountModal() {
+  const modal = document.getElementById('quickAmountModal');
+  if (modal) modal.classList.remove('show');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeQuickAmountModal();
+});
+
+document.getElementById('quickAmountModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'quickAmountModal') closeQuickAmountModal();
+});
+</script>
+{% endif %}
 {% endblock %}

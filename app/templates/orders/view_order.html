@@ -29,6 +29,10 @@
       <span style="margin-left:1rem; font-size:1rem; font-weight:800; color:var(--success);">
         ₹{{ '{:,.2f}'.format(order.total_amount) }}
       </span>
+      {% elif order.status != 'no_order' %}
+      <span class="badge badge-warning" style="margin-left:0.75rem; font-size:0.82rem;">
+        <i class="bi bi-clock-history"></i> Amount Pending Admin Entry
+      </span>
       {% endif %}
     </div>
 
@@ -85,16 +89,47 @@
 
     {% if current_user.role == 'admin' %}
     <div class="divider"></div>
-    <form method="POST" action="{{ url_for('orders.update_status', order_id=order.id) }}" class="d-flex gap-2 align-center">
-      <select name="status" style="max-width:200px;">
-        <option value="no_order" {% if order.status == 'no_order' %}selected{% endif %}>🚫 No Order</option>
-        <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>⏳ Pending</option>
-        <option value="confirmed" {% if order.status == 'confirmed' %}selected{% endif %}>✅ Confirmed</option>
-        <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>📦 Delivered</option>
-        <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>❌ Cancelled</option>
-      </select>
-      <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
-    </form>
+    <div style="background:var(--bg-primary); border:1px solid var(--border); border-radius:var(--radius-sm); padding:1.25rem;">
+      <div class="d-flex align-center justify-between mb-2">
+        <div class="card-title" style="margin-bottom:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
+          <i class="bi bi-shield-lock-fill text-primary"></i> Admin Order Controls
+        </div>
+        {% if not order.total_amount or order.total_amount == 0 %}
+        <span class="badge badge-warning" style="font-size:0.75rem;"><i class="bi bi-exclamation-circle-fill"></i> Amount Pending</span>
+        {% endif %}
+      </div>
+      <p class="fs-xs text-muted mb-3">Administrators can verify, enter, or update the confirmed order billing amount and fulfillment status below.</p>
+
+      <form method="POST" action="{{ url_for('orders.update_order_amount', order_id=order.id) }}">
+        <div class="form-row cols-2 mb-2">
+          <div class="form-group" style="margin-bottom:0.5rem;">
+            <label for="admin_order_amount">Order Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="admin_order_amount" name="total_amount" 
+                   value="{{ '{:.2f}'.format(order.total_amount) if order.total_amount else '' }}" 
+                   step="0.01" min="0" placeholder="0.00" required>
+          </div>
+          <div class="form-group" style="margin-bottom:0.5rem;">
+            <label for="admin_order_status">Order Status</label>
+            <select id="admin_order_status" name="status">
+              <option value="confirmed" {% if order.status == 'confirmed' %}selected{% endif %}>✅ Confirmed</option>
+              <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>⏳ Pending</option>
+              <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>📦 Delivered</option>
+              <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>❌ Cancelled</option>
+              <option value="no_order" {% if order.status == 'no_order' %}selected{% endif %}>🚫 No Order</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label for="admin_notes">Admin Remarks / Invoice Reference <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+          <input type="text" id="admin_notes" name="admin_notes" placeholder="e.g. Invoice #INV-2026-894 verified, stock dispatched">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-check-lg"></i> Save Order Amount & Status
+        </button>
+      </form>
+    </div>
     {% endif %}
   </div>
 

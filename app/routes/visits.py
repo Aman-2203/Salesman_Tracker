@@ -128,18 +128,22 @@ def record_visit():
         if order_placed == 'yes':
             visit.has_order = True
             order_amount = request.form.get('order_amount', type=float) or 0.0
+            order_status = 'confirmed' if order_amount > 0 else 'pending'
             order = Order(
                 rep_id=current_user.id,
                 customer_id=customer_id,
                 order_date=today,
                 order_number=f'ORD-{now.strftime("%Y%m%d")}-{str(uuid.uuid4())[:6].upper()}',
                 total_amount=order_amount,
-                status='confirmed',
+                status=order_status,
                 notes=f'From Visit #{visit.id}: {notes}' if notes else f'From Visit #{visit.id}'
             )
             order.items = []
             db.session.add(order)
-            messages.append(f'Order booked (₹{order_amount:,.2f})')
+            if order_amount > 0:
+                messages.append(f'Order booked (₹{order_amount:,.2f})')
+            else:
+                messages.append('Order booked (Amount pending admin entry)')
 
         # 3. Unified Payment / Multiple Cheques Collection (if collected)
         payment_collected = request.form.get('payment_collected', 'no')
