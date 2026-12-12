@@ -12,31 +12,34 @@ with app.app_context():
     db.create_all()
 
     # ── Admin ──
-    if not User.query.filter_by(email='admin@salesforce.com').first():
-        admin = User(name='Admin Manager', email='admin@salesforce.com',
+    if not User.query.filter(db.or_(User.username == 'admin', User.email == 'admin@salesforce.com')).first():
+        admin = User(name='Admin Manager', username='admin', email='admin@salesforce.com',
                      phone='+91 98000 00001', role='admin')
         admin.set_password('admin123')
         db.session.add(admin)
-        print('[OK] Created admin: admin@salesforce.com / admin123')
+        print('[OK] Created admin: admin / admin123')
 
     # ── Reps ──
     reps_data = [
-        ('Rajesh Kumar', 'rajesh@salesforce.com', '+91 98111 11111'),
-        ('Priya Sharma', 'priya@salesforce.com', '+91 98222 22222'),
-        ('Amit Singh', 'amit@salesforce.com', '+91 98333 33333'),
+        ('Rajesh Kumar', 'rajesh', 'rajesh@salesforce.com', '+91 98111 11111'),
+        ('Priya Sharma', 'priya', 'priya@salesforce.com', '+91 98222 22222'),
+        ('Amit Singh', 'amit', 'amit@salesforce.com', '+91 98333 33333'),
     ]
 
     reps = []
-    for name, email, phone in reps_data:
-        if not User.query.filter_by(email=email).first():
-            rep = User(name=name, email=email, phone=phone, role='rep')
+    for name, username, email, phone in reps_data:
+        existing = User.query.filter(db.or_(User.username == username, User.email == email)).first()
+        if not existing:
+            rep = User(name=name, username=username, email=email, phone=phone, role='rep')
             rep.set_password('rep123')
             db.session.add(rep)
             db.session.flush()
-            print(f'[OK] Created rep: {email} / rep123')
+            print(f'[OK] Created rep: {username} / rep123')
             reps.append(rep)
         else:
-            reps.append(User.query.filter_by(email=email).first())
+            if not existing.username:
+                existing.username = username
+            reps.append(existing)
 
     db.session.commit()
 

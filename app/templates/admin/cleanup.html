@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Data Cleanup{% endblock %}
+{% block page_title %}Admin Data Cleanup{% endblock %}
+{% block page_subtitle %}Archive and purge old records by date range to keep the database lean{% endblock %}
+
+{% block content %}
+<div style="max-width: 820px; margin: 0 auto;">
+
+  <!-- Step 1: Select Date Range -->
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="card-title"><i class="bi bi-calendar-range"></i> 1. Select Date Range</span>
+    </div>
+
+    <div class="mb-3">
+      <div class="fs-xs text-muted mb-1">Quick Presets (Up To Cutoff Date):</div>
+      <div class="filter-chips-wrapper">
+        <a href="{{ url_for('admin.cleanup', end_date=presets.older_3m) }}"
+           class="filter-chip {% if not start_date and end_date == presets.older_3m %}active{% endif %}">
+          Older than 3 Months (≤ {{ presets.older_3m }})
+        </a>
+        <a href="{{ url_for('admin.cleanup', end_date=presets.older_6m) }}"
+           class="filter-chip {% if not start_date and end_date == presets.older_6m %}active{% endif %}">
+          Older than 6 Months (≤ {{ presets.older_6m }})
+        </a>
+        <a href="{{ url_for('admin.cleanup', end_date=presets.older_1y) }}"
+           class="filter-chip {% if not start_date and end_date == presets.older_1y %}active{% endif %}">
+          Older than 1 Year (≤ {{ presets.older_1y }})
+        </a>
+      </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin.cleanup') }}">
+      <div class="form-row cols-2 mb-2">
+        <div class="form-group">
+          <label for="start_date">From Date <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+          <input type="date" id="start_date" name="start_date" value="{{ start_date }}" max="{{ today.strftime('%Y-%m-%d') }}">
+        </div>
+        <div class="form-group">
+          <label for="end_date">To Date <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+          <input type="date" id="end_date" name="end_date" value="{{ end_date }}" max="{{ today.strftime('%Y-%m-%d') }}">
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-search"></i> Preview Records
+        </button>
+        {% if start_date or end_date %}
+        <a href="{{ url_for('admin.cleanup') }}" class="btn btn-ghost">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Step 2: Preview & Purge Form -->
+  {% if counts is not none %}
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="card-title"><i class="bi bi-database-dash"></i> 2. Preview &amp; Clean Records</span>
+      <span class="badge badge-info">
+        {{ start_date or 'Beginning' }} → {{ end_date or 'Today' }}
+      </span>
+    </div>
+
+    <p class="fs-sm text-muted mb-3">
+      Found <strong>{{ counts.total }}</strong> operational record(s) in the selected date range.
+      Users and Customers are never deleted here.
+    </p>
+
+    <form method="POST" action="{{ url_for('admin.cleanup_purge') }}" id="cleanup-purge-form">
+      <input type="hidden" name="start_date" value="{{ start_date }}">
+      <input type="hidden" name="end_date" value="{{ end_date }}">
+
+      <div class="grid grid-2 mb-3" style="gap:0.75rem;">
+        <label class="card" style="padding:0.9rem 1rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; margin:0;">
+          <div class="d-flex align-center gap-2">
+            <input type="checkbox" name="targets" value="visits" {% if counts.visits > 0 %}checked{% endif %} style="width:auto;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">Customer Visits</div>
+              <div class="fs-xs text-muted">Visit check-ins &amp; outcomes</div>
+            </div>
+          </div>
+          <span class="badge {% if counts.visits > 0 %}badge-warning{% else %}badge-default{% endif %}">{{ counts.visits }}</span>
+        </label>
+
+        <label class="card" style="padding:0.9rem 1rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; margin:0;">
+          <div class="d-flex align-center gap-2">
+            <input type="checkbox" name="targets" value="orders" {% if counts.orders > 0 %}checked{% endif %} style="width:auto;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">Orders</div>
+              <div class="fs-xs text-muted">Order logs &amp; amounts</div>
+            </div>
+          </div>
+          <span class="badge {% if counts.orders > 0 %}badge-warning{% else %}badge-default{% endif %}">{{ counts.orders }}</span>
+        </label>
+
+        <label class="card" style="padding:0.9rem 1rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; margin:0;">
+          <div class="d-flex align-center gap-2">
+            <input type="checkbox" name="targets" value="payments" {% if counts.payments > 0 %}checked{% endif %} style="width:auto;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">Payments / Cheques</div>
+              <div class="fs-xs text-muted">Cheque collection entries</div>
+            </div>
+          </div>
+          <span class="badge {% if counts.payments > 0 %}badge-warning{% else %}badge-default{% endif %}">{{ counts.payments }}</span>
+        </label>
+
+        <label class="card" style="padding:0.9rem 1rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; margin:0;">
+          <div class="d-flex align-center gap-2">
+            <input type="checkbox" name="targets" value="attendance" {% if counts.attendance > 0 %}checked{% endif %} style="width:auto;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">Attendance Logs</div>
+              <div class="fs-xs text-muted">Shift start &amp; end logs</div>
+            </div>
+          </div>
+          <span class="badge {% if counts.attendance > 0 %}badge-warning{% else %}badge-default{% endif %}">{{ counts.attendance }}</span>
+        </label>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap align-center justify-between" style="padding-top:0.75rem; border-top:1px solid var(--border);">
+        <a href="{{ url_for('admin.cleanup_export', start_date=start_date, end_date=end_date) }}"
+           class="btn btn-success">
+          <i class="bi bi-file-earmark-zip"></i> Download Backup (ZIP)
+        </a>
+
+        <button type="submit" class="btn btn-primary"
+                style="background:#dc2626; border-color:#dc2626;"
+                {% if counts.total == 0 %}disabled{% endif %}
+                onclick="return confirm('Permanently delete the selected records from {{ start_date or 'beginning' }} to {{ end_date or 'today' }}? Make sure you downloaded a backup ZIP first if needed.')">
+          <i class="bi bi-trash3-fill"></i> Delete Selected Records
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Optional: Purge Unused Legacy GPS Telemetry -->
+  {% if legacy_gps_count > 0 %}
+  <div class="card" style="border-left: 3px solid var(--warning);">
+    <div class="d-flex align-center justify-between flex-wrap gap-2">
+      <div>
+        <div style="font-weight:700; color:var(--text-primary);"><i class="bi bi-geo"></i> Unused Background GPS Logs</div>
+        <div class="fs-xs text-muted">Found {{ legacy_gps_count }} legacy row(s) in <code>rep_locations</code> (no longer used by the app).</div>
+      </div>
+      <form method="POST" action="{{ url_for('admin.cleanup_purge') }}">
+        <input type="hidden" name="start_date" value="{{ start_date }}">
+        <input type="hidden" name="end_date" value="{{ end_date }}">
+        <input type="hidden" name="purge_legacy_gps" value="yes">
+        <button type="submit" class="btn btn-warning btn-sm"
+                onclick="return confirm('Delete all {{ legacy_gps_count }} unused legacy GPS logs?')">
+          <i class="bi bi-trash"></i> Clear Legacy GPS Logs
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

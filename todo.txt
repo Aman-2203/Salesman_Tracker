@@ -1,4 +1,3 @@
-5. alternate for database
 6. use unmae nd psswd instead of mail
 16. delete reduant data
 17. download/export report

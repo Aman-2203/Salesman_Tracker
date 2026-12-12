@@ -59,6 +59,10 @@ def day_start():
     lat = request.form.get('lat', type=float)
     lng = request.form.get('lng', type=float)
 
+    if lat is None or lng is None or not (-90 <= lat <= 90) or not (-180 <= lng <= 180) or (lat == 0.0 and lng == 0.0):
+        flash('GPS location is required to start your day. Please enable location permissions and try again.', 'danger')
+        return redirect(url_for('rep.dashboard'))
+
     att = Attendance(
         rep_id=current_user.id,
         attendance_date=today,
@@ -94,6 +98,10 @@ def day_end():
 
     lat = request.form.get('lat', type=float)
     lng = request.form.get('lng', type=float)
+
+    if lat is None or lng is None or not (-90 <= lat <= 90) or not (-180 <= lng <= 180) or (lat == 0.0 and lng == 0.0):
+        flash('GPS location is required to start your day. Please enable location permissions and try again.', 'danger')
+        return redirect(url_for('rep.dashboard'))
 
     active.day_end = now_ist()
     active.end_lat = lat

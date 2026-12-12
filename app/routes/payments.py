@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.models import Payment, Customer, User
 from app import db
-from app.timezone_utils import today_ist
+from app.timezone_utils import today_ist, now_ist
 from datetime import datetime, date
 
 payments_bp = Blueprint('payments', __name__)
@@ -71,6 +71,32 @@ def new_payment():
             flash('Please select a customer.', 'danger')
             return redirect(url_for('payments.new_payment'))
 
+        payment_mode = request.form.get('payment_mode', 'cheque').strip().lower()
+        notes = request.form.get('notes', '').strip()
+        now = today_ist()
+
+        if payment_mode in ('digital', 'neft', 'rtgs', 'upi'):
+            direct_amt = request.form.get('direct_amount', type=float) or 0.0
+            if direct_amt <= 0:
+                flash('Please enter a valid payment amount greater than zero.', 'danger')
+                return redirect(url_for('payments.new_payment'))
+
+            direct_ref = request.form.get('direct_ref', '').strip()
+            payment = Payment(
+                rep_id=current_user.id,
+                customer_id=customer_id,
+                collection_date=now,
+                cheque_number=direct_ref,
+                cheque_amount=direct_amt,
+                cheque_date=now,
+                bank_name='NEFT / RTGS / UPI',
+                notes=notes
+            )
+            db.session.add(payment)
+            db.session.commit()
+            flash(f'NEFT / RTGS / UPI collection of ₹{direct_amt:,.2f} recorded!', 'success')
+            return redirect(url_for('payments.list_payments'))
+
         amounts = request.form.getlist('cheque_amount[]')
         cheque_numbers = request.form.getlist('cheque_number[]')
         cheque_dates = request.form.getlist('cheque_date[]')
@@ -82,9 +108,6 @@ def new_payment():
             cheque_numbers = [request.form.get('cheque_number', '')]
             cheque_dates = [request.form.get('cheque_date', '')]
             bank_names = [request.form.get('bank_name', '')]
-
-        notes = request.form.get('notes', '').strip()
-        now = today_ist()
 
         collected_count = 0
         total_collected = 0.0

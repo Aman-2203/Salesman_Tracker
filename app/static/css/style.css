@@ -1396,7 +1396,9 @@ input[type="file"] {
    UTILITY CLASSES
    ══════════════════════════════════════ */
 .d-flex { display: flex; }
+.flex-column { flex-direction: column; }
 .align-center { align-items: center; }
+.justify-center { justify-content: center; }
 .justify-between { justify-content: space-between; }
 .flex-wrap { flex-wrap: wrap; }
 .gap-1 { gap: 0.5rem; }
@@ -1619,8 +1621,23 @@ input[type="file"] {
   }
 
   .topbar {
-    padding: 0 1rem;
+    padding: 0 0.75rem;
     height: 56px;
+    gap: 0.5rem;
+  }
+
+  .topbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 0.5rem !important;
+  }
+
+  .topbar-title {
+    font-size: 0.98rem;
+  }
+
+  .topbar-subtitle {
+    display: none;
   }
 
   .topbar-date {
@@ -1873,13 +1890,23 @@ html, body {
   }
   
   .topbar-actions {
-    overflow-x: auto;
-    max-width: 55vw;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    max-width: none;
+    overflow: visible;
+    gap: 0.4rem;
+    flex-shrink: 0;
   }
-  .topbar-actions::-webkit-scrollbar {
-    display: none;
+
+  .topbar-actions .btn {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .mobile-topbar-logout {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   
   /* Prevent any grid item or card from expanding beyond viewport */
@@ -1893,6 +1920,12 @@ html, body {
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 400px) {
+  .mobile-topbar-logout .logout-text {
+    display: none;
   }
 }
 
@@ -2112,4 +2145,109 @@ html, body {
   align-items: center;
   justify-content: flex-end;
   gap: 0.65rem;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MOBILE RESPONSIVE CARD TABLES (<= 768px)
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .table-wrapper:has(.mobile-cards-table) {
+    background: transparent !important;
+    border: none !important;
+    overflow-x: visible !important;
+  }
+
+  .mobile-cards-table {
+    display: block;
+    width: 100%;
+  }
+
+  .mobile-cards-table thead {
+    display: none;
+  }
+
+  .mobile-cards-table tbody,
+  .mobile-cards-table tfoot {
+    display: block;
+    width: 100%;
+    padding: 0.5rem;
+    box-sizing: border-box;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row) {
+    display: block;
+    width: 100%;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    box-shadow: var(--shadow-xs);
+    box-sizing: border-box;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row):last-child {
+    margin-bottom: 0;
+  }
+
+  .mobile-cards-table tbody tr.empty-row,
+  .mobile-cards-table tbody tr.empty-row td {
+    display: block;
+    width: 100%;
+    border: none;
+    padding: 0;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row) td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+    text-align: right;
+    white-space: normal;
+    word-break: break-word;
+    box-sizing: border-box;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row) td:last-child {
+    border-bottom: none;
+    padding-bottom: 0.2rem;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row) td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+    max-width: 42%;
+    padding-top: 0.12rem;
+  }
+
+  .mobile-cards-table tbody tr:not(.empty-row) td > .d-flex {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .mobile-cards-table tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.85rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .mobile-cards-table tfoot td {
+    display: inline-block;
+    border: none;
+    padding: 0 !important;
+  }
 }

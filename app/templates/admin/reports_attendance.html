@@ -6,6 +6,10 @@
 {% block content %}
 <div class="page-header">
   <div><h2>Attendance Report</h2><p>{{ records|length }} records</p></div>
+  <a href="{{ url_for('admin.export_attendance', rep_id=rep_id or '', month=month or '') }}"
+     class="btn btn-success btn-sm">
+    <i class="bi bi-download"></i> Export CSV
+  </a>
 </div>
 
 <div class="filter-bar">

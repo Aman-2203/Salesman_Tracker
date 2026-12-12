@@ -1,6 +1,7 @@
-from flask import Flask
+from flask import Flask, render_template, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 import os
 
 db = SQLAlchemy()
@@ -29,7 +30,11 @@ def create_app(config_class=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        try:
+            return db.session.get(User, int(user_id))
+        except SQLAlchemyError:
+            db.session.rollback()
+            return None
 
     from app.timezone_utils import now_ist, today_ist, format_date, format_time, format_datetime
 
@@ -66,7 +71,26 @@ def create_app(config_class=None):
     app.register_blueprint(payments_bp, url_prefix='/payments')
     app.register_blueprint(api_bp, url_prefix='/api')
 
+    @app.route('/health')
+    def health_check():
+        """DB-independent health check endpoint for Render/uptime monitors."""
+        return jsonify({'status': 'ok'}), 200
+
+    @app.errorhandler(OperationalError)
+    def handle_db_unavailable(error):
+        """Gracefully handle transient database outages without crashing the app."""
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        if request.path.startswith('/api/') or request.is_json:
+            return jsonify({'error': 'Database temporarily unavailable. Please retry shortly.'}), 503
+        return render_template('errors/503.html'), 503
+
     with app.app_context():
-        db.create_all()
+        try:
+            db.create_all()
+        except OperationalError as e:
+            app.logger.warning(f"Database unreachable during startup; skipping db.create_all(): {e}")
 
     return app

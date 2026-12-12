@@ -6,6 +6,10 @@
 {% block content %}
 <div class="page-header">
   <div><h2>Order Reports</h2><p>{{ orders|length }} records — Total confirmed: ₹{{ '{:,.2f}'.format(total_value) }}</p></div>
+  <a href="{{ url_for('admin.export_orders', rep_id=rep_id or '', start_date=start_date or '', end_date=end_date or '') }}"
+     class="btn btn-success btn-sm">
+    <i class="bi bi-download"></i> Export CSV
+  </a>
 </div>
 
 <div class="filter-bar">

@@ -23,11 +23,17 @@ def login():
         return redirect(url_for('rep.dashboard'))
 
     if request.method == 'POST':
-        email = request.form.get('email', '').strip().lower()
+        login_id = (request.form.get('username') or request.form.get('email') or '').strip().lower()
         password = request.form.get('password', '')
         remember = request.form.get('remember') == 'on'
 
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(
+            db.or_(
+                db.func.lower(User.username) == login_id,
+                db.func.lower(User.email) == login_id
+            )
+        ).first() if login_id else None
+
         if user and user.check_password(password) and user.is_active:
             login_user(user, remember=remember)
             next_page = request.args.get('next')
@@ -37,7 +43,7 @@ def login():
                 return redirect(url_for('admin.dashboard'))
             return redirect(url_for('rep.dashboard'))
         else:
-            flash('Invalid email or password.', 'danger')
+            flash('Invalid username or password.', 'danger')
 
     return render_template('auth/login.html')
 

@@ -9,6 +9,10 @@
     <h2>Visit Reports</h2>
     <p>{{ visits|length }} records found</p>
   </div>
+  <a href="{{ url_for('admin.export_visits', rep_id=rep_id or '', visit_type=visit_type or '', start_date=start_date or '', end_date=end_date or '') }}"
+     class="btn btn-success btn-sm">
+    <i class="bi bi-download"></i> Export CSV
+  </a>
 </div>
 
 <div class="filter-bar">

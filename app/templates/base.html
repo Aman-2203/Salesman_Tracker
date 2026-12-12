@@ -72,6 +72,9 @@
       <a href="{{ url_for('admin.reports_attendance') }}" class="nav-item {% if 'reports_attendance' in request.endpoint %}active{% endif %}">
         <span class="nav-icon"><i class="bi bi-clock-history"></i></span> Attendance
       </a>
+      <a href="{{ url_for('admin.cleanup') }}" class="nav-item {% if 'cleanup' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="bi bi-database-dash"></i></span> Data Cleanup
+      </a>
 
       {% else %}
       <!-- Rep Nav -->
@@ -138,8 +141,8 @@
         <span class="topbar-date"><i class="bi bi-calendar3"></i> {{ now.strftime('%d/%m/%Y') if now else '' }}</span>
         {% endif %}
         {% block topbar_actions %}{% endblock %}
-        <a href="{{ url_for('auth.logout') }}" class="mobile-topbar-logout" title="Logout">
-          <i class="bi bi-box-arrow-right"></i> Logout
+        <a href="{{ url_for('auth.logout') }}" class="mobile-topbar-logout" title="Logout" aria-label="Logout">
+          <i class="bi bi-box-arrow-right"></i> <span class="logout-text">Logout</span>
         </a>
       </div>
     </header>

@@ -7,13 +7,6 @@ from datetime import datetime
 api_bp = Blueprint('api', __name__)
 
 
-@api_bp.route('/location/update', methods=['POST'])
-@login_required
-def update_location():
-    """No-op: background GPS tracking has been removed."""
-    return jsonify({'status': 'disabled', 'message': 'Continuous background tracking removed'})
-
-
 @api_bp.route('/locations/live')
 @login_required
 def live_locations():

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initLiveClock();
   initGeolocationButtons();
+  initResponsiveTables();
 });
 
 // ── Flash messages auto-dismiss ──
@@ -203,4 +204,31 @@ function confirmAction(form, message) {
   if (confirm(message || 'Are you sure?')) {
     form.submit();
   }
+}
+
+// ── Responsive Mobile Card Tables ──
+function initResponsiveTables() {
+  const tables = document.querySelectorAll('table:not(.no-mobile-cards)');
+  tables.forEach(table => {
+    const headers = Array.from(table.querySelectorAll('thead th')).map(th =>
+      th.textContent.replace(/\s+/g, ' ').trim()
+    );
+    if (headers.length === 0) return;
+
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach(tr => {
+      const cells = tr.querySelectorAll('td');
+      if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+        tr.classList.add('empty-row');
+        return;
+      }
+      cells.forEach((td, index) => {
+        if (!td.hasAttribute('data-label') && headers[index]) {
+          td.setAttribute('data-label', headers[index]);
+        }
+      });
+    });
+
+    table.classList.add('mobile-cards-table');
+  });
 }

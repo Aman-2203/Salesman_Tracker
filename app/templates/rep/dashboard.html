@@ -197,12 +197,24 @@ function handlePunch(btn, formId) {
   const form = document.getElementById(formId);
   const latField = btn.dataset.lat;
   const lngField = btn.dataset.lng;
+  const isStart = (formId === 'start-form');
+  const originalHtml = btn.innerHTML;
 
   btn.disabled = true;
   btn.innerHTML = '📡 Getting location...';
 
+  function failStart(msg) {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+    alert(msg);
+  }
+
   if (!navigator.geolocation) {
-    form.submit();
+    if (isStart) {
+      failStart('GPS is required to start your day, but geolocation is not supported on this device.');
+    } else {
+      form.submit();
+    }
     return;
   }
 
@@ -212,8 +224,14 @@ function handlePunch(btn, formId) {
       document.getElementById(lngField).value = pos.coords.longitude;
       form.submit();
     },
-    () => { form.submit(); },
-    { enableHighAccuracy: true, timeout: 10000 }
+    err => {
+      if (isStart) {
+        failStart('GPS location is required to start your day. Please allow location access in your browser/device settings and try again.');
+      } else {
+        form.submit();
+      }
+    },
+    { enableHighAccuracy: true, timeout: 12000 }
   );
 }
 </script>

@@ -21,7 +21,7 @@
     <div class="rep-avatar">{{ item.rep.name[0].upper() }}</div>
     <div class="rep-info" style="flex:1; min-width:0;">
       <div class="rep-name">{{ item.rep.name }}</div>
-      <div class="rep-email">{{ item.rep.email }}</div>
+      <div class="rep-email">@{{ item.rep.username or item.rep.email }}</div>
       {% if item.rep.phone %}
       <div class="rep-email"><i class="bi bi-telephone"></i> {{ item.rep.phone }}</div>
       {% endif %}

@@ -61,7 +61,7 @@
         <tr>
           <th>Date</th>
           {% if current_user.role == 'admin' %}<th>Rep</th>{% endif %}
-          <th>Customer</th><th>Cheque / Ref #</th><th>Bank</th><th>Cheque Date</th><th>Amount</th>
+          <th>Customer</th><th>Cheque / Ref #</th><th>Mode</th><th>Cheque Date</th><th>Amount</th>
         </tr>
       </thead>
       <tbody>
@@ -72,7 +72,7 @@
           <td style="font-weight:600;color:var(--text-primary);">{{ p.rep.name }}</td>
           {% endif %}
           <td style="font-weight:600;">{{ p.customer.name }}</td>
-          <td style="font-family:monospace; font-weight:600; color:var(--accent-dark);">{{ p.cheque_number }}</td>
+          <td style="font-family:monospace; font-weight:600; color:var(--accent-dark);">{{ p.cheque_number or '—' }}</td>
           <td class="text-muted">{{ p.bank_name or '—' }}</td>
           <td class="text-muted">{{ p.cheque_date.strftime('%d/%m/%Y') }}</td>
           <td style="font-weight:700; color:var(--success);">₹{{ '{:,.2f}'.format(p.cheque_amount) }}</td>

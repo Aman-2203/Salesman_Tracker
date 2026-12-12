@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Service Temporarily Unavailable{% endblock %}
+
+{% block auth_content %}
+<div class="auth-container">
+  <div class="auth-card" style="text-align:center; max-width:440px;">
+    <div style="width:60px; height:60px; border-radius:50%; background:var(--warning-bg, #fef3c7); color:var(--warning, #d97706); display:flex; align-items:center; justify-content:center; font-size:1.75rem; margin:0 auto 1rem;">
+      <i class="bi bi-database-exclamation"></i>
+    </div>
+    <h2 style="font-size:1.3rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">
+      Database Temporarily Unavailable
+    </h2>
+    <p class="text-muted fs-sm" style="line-height:1.5; margin-bottom:1.5rem;">
+      The application is running, but could not reach the database right now. Please wait a few seconds and try again.
+    </p>
+    <div class="d-flex gap-2 justify-center flex-wrap">
+      <button type="button" onclick="window.location.reload()" class="btn btn-primary">
+        <i class="bi bi-arrow-clockwise"></i> Retry Now
+      </button>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">
+        <i class="bi bi-box-arrow-in-right"></i> Go to Login
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

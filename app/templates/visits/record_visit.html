@@ -38,15 +38,15 @@
 
         <!-- Selected Customer Display Card -->
         <div id="customer_selected_card" class="card" style="display:none; padding:0.65rem 0.9rem; background:var(--blue-50, #eff6ff); border:1px solid #bfdbfe; border-radius:6px; margin-bottom:0.25rem;">
-          <div class="d-flex align-center justify-between">
-            <div class="d-flex align-center gap-2">
-              <i class="bi bi-check-circle-fill text-success" style="font-size:1.2rem;"></i>
-              <div>
-                <div id="selected_customer_name" style="font-weight:700; font-size:0.92rem; color:var(--text-primary);"></div>
-                <div id="selected_customer_meta" class="fs-xs text-muted"></div>
+          <div class="d-flex align-center justify-between gap-1">
+            <div class="d-flex align-center gap-2" style="min-width:0; flex:1;">
+              <i class="bi bi-check-circle-fill text-success" style="font-size:1.2rem; flex-shrink:0;"></i>
+              <div style="min-width:0; flex:1;">
+                <div id="selected_customer_name" style="font-weight:700; font-size:0.92rem; color:var(--text-primary); word-break:break-word;"></div>
+                <div id="selected_customer_meta" class="fs-xs text-muted" style="word-break:break-word;"></div>
               </div>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn_change_customer" style="padding:0.25rem 0.6rem; font-size:0.8rem;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn_change_customer" style="padding:0.25rem 0.6rem; font-size:0.8rem; flex-shrink:0;">
               <i class="bi bi-arrow-repeat"></i> Change
             </button>
           </div>
@@ -138,26 +138,58 @@
           </label>
         </div>
 
-        <!-- Collapsible Payment Details (Multi-Cheque Collection) -->
+        <!-- Collapsible Payment Details (Mode Selection: Cheque vs NEFT/RTGS/UPI) -->
         <div id="payment-details-box" style="display:none; margin-top:0.85rem; padding:1rem; background:var(--bg-primary); border:1px solid var(--border); border-radius:var(--radius-sm);">
-          <div class="d-flex align-center justify-between mb-2">
-            <span style="font-size:0.85rem; font-weight:700; color:var(--text-primary);"><i class="bi bi-credit-card-2-front"></i> Cheques Collected</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-add-cheque" onclick="addChequeRow()" style="font-size:0.8rem; padding:0.25rem 0.65rem;">
-              <i class="bi bi-plus-circle-fill text-success"></i> Add Another Cheque
-            </button>
+          <div class="form-group mb-2">
+            <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.45rem;">Mode of Payment <span class="required">*</span></label>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+              <label class="toggle-card selected" id="mode-card-cheque" style="padding:0.55rem 0.4rem; font-size:0.82rem;">
+                <input type="radio" name="payment_mode" value="cheque" checked style="display:none;" onchange="selectPaymentMode('cheque')">
+                <span><i class="bi bi-receipt"></i> Cheque</span>
+              </label>
+              <label class="toggle-card" id="mode-card-digital" style="padding:0.55rem 0.4rem; font-size:0.82rem;">
+                <input type="radio" name="payment_mode" value="digital" style="display:none;" onchange="selectPaymentMode('digital')">
+                <span><i class="bi bi-bank"></i> NEFT / RTGS / UPI</span>
+              </label>
+            </div>
           </div>
 
-          <!-- Dynamic Container for Multiple Cheques -->
-          <div id="cheques-container"></div>
-
-          <!-- Live Cheques Sum & Count Indicator -->
-          <div id="cheque-total-banner" class="cheque-total-banner">
-            <span><i class="bi bi-cash-stack"></i> Total Collection:</span>
-            <span id="cheque-total-display">₹0.00 (0 Cheques)</span>
+          <!-- Direct Entry Box (NEFT / RTGS / UPI) -->
+          <div id="direct-payment-box" style="display:none; padding-top:0.5rem; border-top:1px dashed var(--border);">
+            <div class="form-row cols-2 mb-1">
+              <div class="form-group" style="margin-bottom:0.45rem;">
+                <label for="direct_amount">Amount Received (₹) <span class="required">*</span></label>
+                <input type="number" id="direct_amount" name="direct_amount" placeholder="0.00" min="0.01" step="0.01" disabled>
+              </div>
+              <div class="form-group" style="margin-bottom:0.45rem;">
+                <label for="direct_ref">UTR / Transaction Ref # <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+                <input type="text" id="direct_ref" name="direct_ref" placeholder="e.g. UTR123456" disabled>
+              </div>
+            </div>
+            <div class="fs-xs text-muted">Direct NEFT / RTGS / UPI collection will be recorded immediately.</div>
           </div>
 
-          <div class="fs-xs text-muted mt-2">
-            Each cheque will be saved with its Cheque #, Amount, Cheque Date, and Bank Name.
+          <!-- Multi-Cheque Box -->
+          <div id="cheque-payment-box" style="padding-top:0.5rem; border-top:1px dashed var(--border);">
+            <div class="d-flex align-center justify-between mb-2">
+              <span style="font-size:0.85rem; font-weight:700; color:var(--text-primary);"><i class="bi bi-credit-card-2-front"></i> Cheques Collected</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-add-cheque" onclick="addChequeRow()" style="font-size:0.8rem; padding:0.25rem 0.65rem;">
+                <i class="bi bi-plus-circle-fill text-success"></i> Add Another Cheque
+              </button>
+            </div>
+
+            <!-- Dynamic Container for Multiple Cheques -->
+            <div id="cheques-container"></div>
+
+            <!-- Live Cheques Sum & Count Indicator -->
+            <div id="cheque-total-banner" class="cheque-total-banner">
+              <span><i class="bi bi-cash-stack"></i> Total Collection:</span>
+              <span id="cheque-total-display">₹0.00 (0 Cheques)</span>
+            </div>
+
+            <div class="fs-xs text-muted mt-2">
+              Each cheque will be saved with its Cheque #, Amount, Cheque Date, and Bank Name.
+            </div>
           </div>
         </div>
       </div>
@@ -239,9 +271,9 @@ function captureGPS(isManual) {
   coordsEl.textContent = 'Contacting device GPS';
 
   if (!navigator.geolocation) {
-    iconEl.textContent = '⚠️';
+    iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger" style="font-size:1.5rem;"></i>';
     statusEl.textContent = 'Geolocation not supported by device';
-    coordsEl.textContent = 'Visit will be saved without GPS coordinates';
+    coordsEl.textContent = 'GPS location is required to record a visit';
     return;
   }
 
@@ -256,9 +288,11 @@ function captureGPS(isManual) {
       coordsEl.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)} (accuracy ±${Math.round(pos.coords.accuracy || 0)}m)`;
     },
     err => {
-      iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size:1.5rem;"></i>';
-      statusEl.textContent = 'Could not capture GPS coordinates';
-      coordsEl.textContent = 'You can still submit; visit will be logged without GPS';
+      latField.value = '';
+      lngField.value = '';
+      iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger" style="font-size:1.5rem;"></i>';
+      statusEl.textContent = 'GPS Location Required';
+      coordsEl.textContent = 'Please enable location permissions and tap Refresh GPS before submitting';
     },
     { enableHighAccuracy: true, timeout: 12000 }
   );
@@ -383,6 +417,42 @@ function updateChequeTotals() {
   }
 }
 
+function getSelectedPaymentMode() {
+  const checked = document.querySelector('input[name="payment_mode"]:checked');
+  return checked ? checked.value : 'cheque';
+}
+
+function selectPaymentMode(mode) {
+  ['cheque', 'digital'].forEach(m => {
+    const card = document.getElementById(`mode-card-${m}`);
+    if (card) card.classList.toggle('selected', m === mode);
+  });
+
+  const isCheque = (mode === 'cheque');
+  const directBox = document.getElementById('direct-payment-box');
+  const chequeBox = document.getElementById('cheque-payment-box');
+  const directAmt = document.getElementById('direct_amount');
+  const directRef = document.getElementById('direct_ref');
+  const container = document.getElementById('cheques-container');
+
+  directBox.style.display = isCheque ? 'none' : 'block';
+  chequeBox.style.display = isCheque ? 'block' : 'none';
+
+  if (isCheque) {
+    directAmt.setAttribute('disabled', 'disabled');
+    directRef.setAttribute('disabled', 'disabled');
+    if (container.children.length === 0) addChequeRow();
+    container.querySelectorAll('input').forEach(i => i.removeAttribute('disabled'));
+    const first = container.querySelector('.cheque-amount-input');
+    if (first) first.focus();
+  } else {
+    container.querySelectorAll('input').forEach(i => i.setAttribute('disabled', 'disabled'));
+    directAmt.removeAttribute('disabled');
+    directRef.removeAttribute('disabled');
+    directAmt.focus();
+  }
+}
+
 // Toggle Payment Section
 function togglePaymentSection(show) {
   document.getElementById('toggle-payment-no').classList.toggle('selected', !show);
@@ -390,21 +460,16 @@ function togglePaymentSection(show) {
   const box = document.getElementById('payment-details-box');
   box.style.display = show ? 'block' : 'none';
   const container = document.getElementById('cheques-container');
+  const directAmt = document.getElementById('direct_amount');
+  const directRef = document.getElementById('direct_ref');
 
   if (show) {
-    if (container.children.length === 0) {
-      addChequeRow();
-    }
-    container.querySelectorAll('input').forEach(input => {
-      input.removeAttribute('disabled');
-    });
-    const firstInput = container.querySelector('.cheque-amount-input');
-    if (firstInput) firstInput.focus();
+    selectPaymentMode(getSelectedPaymentMode());
   } else {
     // Disable inputs so required attributes don't block submit
-    container.querySelectorAll('input').forEach(input => {
-      input.setAttribute('disabled', 'disabled');
-    });
+    container.querySelectorAll('input').forEach(input => input.setAttribute('disabled', 'disabled'));
+    if (directAmt) directAmt.setAttribute('disabled', 'disabled');
+    if (directRef) directRef.setAttribute('disabled', 'disabled');
   }
 }
 
@@ -546,15 +611,35 @@ function togglePaymentSection(show) {
         return;
       }
 
+      const latVal = document.getElementById('gps-lat')?.value;
+      const lngVal = document.getElementById('gps-lng')?.value;
+      if (!latVal || !lngVal) {
+        e.preventDefault();
+        alert('GPS location is required to log a visit. Please allow location access and wait for GPS capture.');
+        captureGPS(true);
+        return;
+      }
+
       // Check payment validation if payment collected is checked
       const paymentYesRadio = document.querySelector('input[name="payment_collected"][value="yes"]');
       if (paymentYesRadio && paymentYesRadio.checked) {
-        const rows = document.querySelectorAll('#cheques-container .cheque-card-item');
-        if (rows.length === 0) {
-          e.preventDefault();
-          alert('Please add at least one cheque collection details or select "No Payment".');
-          return;
-        }
+        const mode = getSelectedPaymentMode();
+        if (mode !== 'cheque') {
+          const directAmtInput = document.getElementById('direct_amount');
+          const amt = parseFloat(directAmtInput ? directAmtInput.value : 0);
+          if (!amt || amt <= 0) {
+            e.preventDefault();
+            alert(`Please enter a valid ${mode.toUpperCase()} amount greater than zero.`);
+            if (directAmtInput) directAmtInput.focus();
+            return;
+          }
+        } else {
+          const rows = document.querySelectorAll('#cheques-container .cheque-card-item');
+          if (rows.length === 0) {
+            e.preventDefault();
+            alert('Please add at least one cheque collection details or select "No Payment".');
+            return;
+          }
 
         for (let i = 0; i < rows.length; i++) {
           const amtInput = rows[i].querySelector('.cheque-amount-input');
@@ -581,6 +666,7 @@ function togglePaymentSection(show) {
             alert(`Please select the Cheque Date for Cheque #${i + 1}.`);
             if (dateInput) dateInput.focus();
             return;
+          }
           }
         }
       }

@@ -48,20 +48,51 @@
       </div>
 
       <div class="divider"></div>
-      <div class="d-flex align-center justify-between mb-2">
-        <div class="card-title" style="margin-bottom:0;"><i class="bi bi-credit-card"></i> Cheque Details</div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-add-cheque" onclick="addChequeRow()" style="font-size:0.8rem; padding:0.25rem 0.65rem;">
-          <i class="bi bi-plus-circle-fill text-success"></i> Add Another Cheque
-        </button>
+      <div class="form-group mb-2">
+        <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.45rem;">Mode of Payment <span class="required">*</span></label>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+          <label class="toggle-card selected" id="mode-card-cheque" style="padding:0.55rem 0.4rem; font-size:0.82rem;">
+            <input type="radio" name="payment_mode" value="cheque" checked style="display:none;" onchange="selectPaymentMode('cheque')">
+            <span><i class="bi bi-receipt"></i> Cheque</span>
+          </label>
+          <label class="toggle-card" id="mode-card-digital" style="padding:0.55rem 0.4rem; font-size:0.82rem;">
+            <input type="radio" name="payment_mode" value="digital" style="display:none;" onchange="selectPaymentMode('digital')">
+            <span><i class="bi bi-bank"></i> NEFT / RTGS / UPI</span>
+          </label>
+        </div>
       </div>
 
-      <!-- Dynamic Container for Multiple Cheques -->
-      <div id="cheques-container"></div>
+      <!-- Direct Entry Box (NEFT / RTGS / UPI) -->
+      <div id="direct-payment-box" style="display:none; padding:0.75rem; background:var(--bg-primary); border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:0.75rem;">
+        <div class="form-row cols-2 mb-1">
+          <div class="form-group" style="margin-bottom:0.45rem;">
+            <label for="direct_amount">Amount Received (₹) <span class="required">*</span></label>
+            <input type="number" id="direct_amount" name="direct_amount" placeholder="0.00" min="0.01" step="0.01" disabled>
+          </div>
+          <div class="form-group" style="margin-bottom:0.45rem;">
+            <label for="direct_ref">UTR / Transaction Ref # <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+            <input type="text" id="direct_ref" name="direct_ref" placeholder="e.g. UTR123456" disabled>
+          </div>
+        </div>
+        <div class="fs-xs text-muted">Direct NEFT / RTGS / UPI collection will be recorded immediately.</div>
+      </div>
 
-      <!-- Live Cheques Sum & Count Indicator -->
-      <div id="cheque-total-banner" class="cheque-total-banner">
-        <span><i class="bi bi-cash-stack"></i> Total Collection:</span>
-        <span id="cheque-total-display">₹0.00 (0 Cheques)</span>
+      <div id="cheque-payment-box">
+        <div class="d-flex align-center justify-between mb-2">
+          <div class="card-title" style="margin-bottom:0;"><i class="bi bi-credit-card"></i> Cheque Details</div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-add-cheque" onclick="addChequeRow()" style="font-size:0.8rem; padding:0.25rem 0.65rem;">
+            <i class="bi bi-plus-circle-fill text-success"></i> Add Another Cheque
+          </button>
+        </div>
+
+        <!-- Dynamic Container for Multiple Cheques -->
+        <div id="cheques-container"></div>
+
+        <!-- Live Cheques Sum & Count Indicator -->
+        <div id="cheque-total-banner" class="cheque-total-banner">
+          <span><i class="bi bi-cash-stack"></i> Total Collection:</span>
+          <span id="cheque-total-display">₹0.00 (0 Cheques)</span>
+        </div>
       </div>
 
       <div class="form-group mt-2">
@@ -170,6 +201,42 @@ function updateChequeTotals() {
   if (totalDisplay) {
     const chequeWord = count === 1 ? '1 Cheque' : `${count} Cheques`;
     totalDisplay.textContent = `₹${sum.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${chequeWord})`;
+  }
+}
+
+function getSelectedPaymentMode() {
+  const checked = document.querySelector('input[name="payment_mode"]:checked');
+  return checked ? checked.value : 'cheque';
+}
+
+function selectPaymentMode(mode) {
+  ['cheque', 'digital'].forEach(m => {
+    const card = document.getElementById(`mode-card-${m}`);
+    if (card) card.classList.toggle('selected', m === mode);
+  });
+
+  const isCheque = (mode === 'cheque');
+  const directBox = document.getElementById('direct-payment-box');
+  const chequeBox = document.getElementById('cheque-payment-box');
+  const directAmt = document.getElementById('direct_amount');
+  const directRef = document.getElementById('direct_ref');
+  const container = document.getElementById('cheques-container');
+
+  directBox.style.display = isCheque ? 'none' : 'block';
+  chequeBox.style.display = isCheque ? 'block' : 'none';
+
+  if (isCheque) {
+    directAmt.setAttribute('disabled', 'disabled');
+    directRef.setAttribute('disabled', 'disabled');
+    if (container.children.length === 0) addChequeRow();
+    container.querySelectorAll('input').forEach(i => i.removeAttribute('disabled'));
+    const first = container.querySelector('.cheque-amount-input');
+    if (first) first.focus();
+  } else {
+    container.querySelectorAll('input').forEach(i => i.setAttribute('disabled', 'disabled'));
+    directAmt.removeAttribute('disabled');
+    directRef.removeAttribute('disabled');
+    directAmt.focus();
   }
 }
 
